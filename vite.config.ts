@@ -99,6 +99,9 @@ export default defineConfig({
     Unocss(),
   ],
   base: baseUrl,
+  optimizeDeps: {
+    exclude: ['@imagemagick/magick-wasm'],
+  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
