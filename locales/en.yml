@@ -109,6 +109,18 @@ tools:
     title: Camera recorder
     description: Take a picture or record a video from your webcam or camera.
 
+  image-converter:
+    title: Image converter
+    description: Convert images between formats (PNG, JPEG, WebP, AVIF, GIF, BMP, TIFF, ICO) directly in your browser with ImageMagick WebAssembly. Also accepts HEIC/HEIF photos as input. No upload, no server — your files never leave your device.
+    output-format: Output format
+    input: Input
+    output: Output
+    convert: Convert
+    converting: Converting…
+    download: 'Download {format}'
+    conversion-failed: Conversion failed
+    no-input-preview: No browser preview for HEIC — convert it to see the result.
+
   keycode-info:
     title: Keycode info
     description: Find the javascript keycode, code, location and modifiers of any pressed key.
