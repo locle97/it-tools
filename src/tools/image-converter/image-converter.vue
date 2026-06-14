@@ -105,17 +105,17 @@ onBeforeUnmount(() => {
 
     <div v-if="inputPreviewUrl" flex flex-wrap gap-4>
       <div flex-1>
-        <div op-70 mb-2>
+        <div mb-2 op-70>
           {{ t('tools.image-converter.input') }} · {{ formatBytes(inputSize) }}
         </div>
         <img v-if="inputIsPreviewable" :src="inputPreviewUrl" alt="input preview" max-h-200px max-w-full rounded>
-        <div v-else op-50 text-sm>
+        <div v-else text-sm op-50>
           {{ t('tools.image-converter.no-input-preview') }}
         </div>
       </div>
 
       <div v-if="outputPreviewUrl" flex-1>
-        <div op-70 mb-2>
+        <div mb-2 op-70>
           {{ t('tools.image-converter.output') }} · {{ formatBytes(outputSize) }}
         </div>
         <img :src="outputPreviewUrl" alt="output preview" max-h-200px max-w-full rounded>

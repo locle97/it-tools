@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { convertImage, getMimeTypeForFormat, outputFormats } from './image-converter.service';
+
 // The real module loads a large WASM binary that cannot run in the Node/jsdom
 // test environment, so we replace it with a deterministic mock.
 vi.mock('@imagemagick/magick-wasm', () => ({
@@ -12,8 +14,6 @@ vi.mock('@imagemagick/magick-wasm', () => ({
   },
   MagickFormat: { Png: 'Png', Jpeg: 'Jpeg', Webp: 'Webp', Avif: 'Avif', Gif: 'Gif', Bmp: 'Bmp', Tiff: 'Tiff', Ico: 'Ico' },
 }));
-
-import { convertImage, getMimeTypeForFormat, outputFormats } from './image-converter.service';
 
 describe('image-converter.service', () => {
   describe('outputFormats', () => {
