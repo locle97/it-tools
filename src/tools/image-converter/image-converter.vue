@@ -1,12 +1,145 @@
-<template>
-  <div>
-    Lorem ipsum
-  </div>
-</template>
-
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+import { convertImage, outputFormats } from './image-converter.service';
 
+const { t } = useI18n();
+
+const inputFile = ref<File | null>(null);
+const inputPreviewUrl = ref('');
+const outputPreviewUrl = ref('');
+const outputBytes = ref<Uint8Array | null>(null);
+const targetFormat = ref('Png');
+const isLoading = ref(false);
+const errorMessage = ref('');
+
+function revoke(url: string) {
+  if (url) {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function onFileUpload(file: File) {
+  errorMessage.value = '';
+  outputBytes.value = null;
+  revoke(outputPreviewUrl.value);
+  outputPreviewUrl.value = '';
+  revoke(inputPreviewUrl.value);
+  inputFile.value = file;
+  inputPreviewUrl.value = URL.createObjectURL(file);
+}
+
+async function handleConvert() {
+  if (!inputFile.value) {
+    return;
+  }
+
+  isLoading.value = true;
+  errorMessage.value = '';
+
+  try {
+    const { bytes, blob } = await convertImage({ file: inputFile.value, format: targetFormat.value });
+    revoke(outputPreviewUrl.value);
+    outputBytes.value = bytes;
+    outputPreviewUrl.value = URL.createObjectURL(blob);
+  }
+  catch (error) {
+    errorMessage.value = error instanceof Error ? error.message : t('tools.image-converter.conversion-failed');
+  }
+  finally {
+    isLoading.value = false;
+  }
+}
+
+function downloadOutput() {
+  if (!outputPreviewUrl.value || !inputFile.value) {
+    return;
+  }
+
+  const extension = targetFormat.value.toLowerCase();
+  const baseName = inputFile.value.name.replace(/\.[^.]+$/, '');
+  const anchor = document.createElement('a');
+  anchor.href = outputPreviewUrl.value;
+  anchor.download = `${baseName}.${extension}`;
+  anchor.click();
+}
+
+const inputSize = computed(() => inputFile.value?.size ?? 0);
+const outputSize = computed(() => outputBytes.value?.byteLength ?? 0);
+
+// HEIC/HEIF can be decoded for conversion, but browsers cannot render it in an
+// <img>, so we skip the input preview for those files and show a hint instead.
+const HEIC_EXTENSIONS = /\.(?:heic|heif)$/i;
+const inputIsPreviewable = computed(() => !!inputFile.value && !HEIC_EXTENSIONS.test(inputFile.value.name));
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) {
+    return `${bytes} B`;
+  }
+  if (bytes < 1024 * 1024) {
+    return `${(bytes / 1024).toFixed(1)} KB`;
+  }
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+onBeforeUnmount(() => {
+  revoke(inputPreviewUrl.value);
+  revoke(outputPreviewUrl.value);
+});
 </script>
 
+<template>
+  <c-card :title="t('tools.image-converter.title')">
+    <c-file-upload
+      accept="image/*,.heic,.heif"
+      title="Drag and drop an image here, or click to select a file"
+      mb-4
+      @file-upload="onFileUpload"
+    />
+
+    <c-select
+      v-model:value="targetFormat"
+      :label="t('tools.image-converter.output-format')"
+      :options="outputFormats"
+      mb-4
+    />
+
+    <div v-if="inputPreviewUrl" flex flex-wrap gap-4>
+      <div flex-1>
+        <div op-70 mb-2>
+          {{ t('tools.image-converter.input') }} · {{ formatBytes(inputSize) }}
+        </div>
+        <img v-if="inputIsPreviewable" :src="inputPreviewUrl" alt="input preview" max-h-200px max-w-full rounded>
+        <div v-else op-50 text-sm>
+          {{ t('tools.image-converter.no-input-preview') }}
+        </div>
+      </div>
+
+      <div v-if="outputPreviewUrl" flex-1>
+        <div op-70 mb-2>
+          {{ t('tools.image-converter.output') }} · {{ formatBytes(outputSize) }}
+        </div>
+        <img :src="outputPreviewUrl" alt="output preview" max-h-200px max-w-full rounded>
+      </div>
+    </div>
+
+    <n-alert v-if="errorMessage" type="error" mt-4>
+      {{ errorMessage }}
+    </n-alert>
+
+    <div mt-4 flex justify-center gap-3>
+      <c-button :disabled="!inputFile || isLoading" :loading="isLoading" @click="handleConvert">
+        {{ isLoading ? t('tools.image-converter.converting') : t('tools.image-converter.convert') }}
+      </c-button>
+
+      <c-button v-if="outputPreviewUrl" @click="downloadOutput">
+        {{ t('tools.image-converter.download', { format: targetFormat.toUpperCase() }) }}
+      </c-button>
+    </div>
+  </c-card>
+</template>
+
 <style lang="less" scoped>
+::v-deep(.n-upload-trigger) {
+  width: 100%;
+}
 </style>
