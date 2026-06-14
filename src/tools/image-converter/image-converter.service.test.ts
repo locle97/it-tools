@@ -13,7 +13,7 @@ vi.mock('@imagemagick/magick-wasm', () => ({
   MagickFormat: { Png: 'Png', Jpeg: 'Jpeg', Webp: 'Webp', Avif: 'Avif', Gif: 'Gif', Bmp: 'Bmp', Tiff: 'Tiff', Ico: 'Ico' },
 }));
 
-import { getMimeTypeForFormat, outputFormats } from './image-converter.service';
+import { convertImage, getMimeTypeForFormat, outputFormats } from './image-converter.service';
 
 describe('image-converter.service', () => {
   describe('outputFormats', () => {
@@ -34,6 +34,29 @@ describe('image-converter.service', () => {
 
     it('falls back to a generic binary type for unknown formats', () => {
       expect(getMimeTypeForFormat('Nope')).toBe('application/octet-stream');
+    });
+  });
+
+  describe('convertImage', () => {
+    function makeFile() {
+      const bytes = new Uint8Array([0xFF, 0xD8, 0xFF]);
+      const file = new File([bytes], 'photo.jpg', { type: 'image/jpeg' });
+      // jsdom's File does not implement arrayBuffer(); the production code uses
+      // the standard browser API, so provide it here for the test environment.
+      Object.assign(file, { arrayBuffer: async () => bytes.buffer });
+      return file;
+    }
+
+    it('returns converted bytes and a typed Blob for a supported format', async () => {
+      const { bytes, blob } = await convertImage({ file: makeFile(), format: 'Png' });
+
+      expect(Array.from(bytes)).toEqual([1, 2, 3]);
+      expect(blob).toBeInstanceOf(Blob);
+      expect(blob.type).toBe('image/png');
+    });
+
+    it('throws for an unsupported format', async () => {
+      await expect(convertImage({ file: makeFile(), format: 'NOPE' })).rejects.toThrow('Unsupported format: NOPE');
     });
   });
 });
