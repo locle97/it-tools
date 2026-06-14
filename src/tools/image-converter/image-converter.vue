@@ -9,6 +9,9 @@ const inputPreviewUrl = ref('');
 const outputPreviewUrl = ref('');
 const outputBytes = ref<Uint8Array | null>(null);
 const targetFormat = ref('Png');
+const quality = ref(80);
+const resizeWidth = ref<number | null>(null);
+const resizeHeight = ref<number | null>(null);
 const isLoading = ref(false);
 const errorMessage = ref('');
 
@@ -37,7 +40,13 @@ async function handleConvert() {
   errorMessage.value = '';
 
   try {
-    const { bytes, blob } = await convertImage({ file: inputFile.value, format: targetFormat.value });
+    const { bytes, blob } = await convertImage({
+      file: inputFile.value,
+      format: targetFormat.value,
+      quality: quality.value,
+      width: resizeWidth.value ?? undefined,
+      height: resizeHeight.value ?? undefined,
+    });
     revoke(outputPreviewUrl.value);
     outputBytes.value = bytes;
     outputPreviewUrl.value = URL.createObjectURL(blob);
@@ -65,6 +74,12 @@ function downloadOutput() {
 
 const inputSize = computed(() => inputFile.value?.size ?? 0);
 const outputSize = computed(() => outputBytes.value?.byteLength ?? 0);
+const sizeReduction = computed(() => {
+  if (!inputSize.value || !outputSize.value) {
+    return null;
+  }
+  return Math.round((1 - outputSize.value / inputSize.value) * 100);
+});
 
 // HEIC/HEIF can be decoded for conversion, but browsers cannot render it in an
 // <img>, so we skip the input preview for those files and show a hint instead.
@@ -103,6 +118,31 @@ onBeforeUnmount(() => {
       mb-4
     />
 
+    <div mb-4>
+      <div mb-2 op-70>
+        {{ t('tools.image-converter.quality') }}: {{ quality }}
+      </div>
+      <n-slider v-model:value="quality" :min="1" :max="100" :step="1" />
+      <div text-sm op-50>
+        {{ t('tools.image-converter.quality-hint') }}
+      </div>
+    </div>
+
+    <div mb-2 op-70>
+      {{ t('tools.image-converter.resize') }}
+    </div>
+    <div flex flex-wrap items-end gap-3>
+      <div min-w-120px flex-1>
+        <n-input-number v-model:value="resizeWidth" :min="1" :placeholder="t('tools.image-converter.width')" clearable w-full />
+      </div>
+      <div min-w-120px flex-1>
+        <n-input-number v-model:value="resizeHeight" :min="1" :placeholder="t('tools.image-converter.height')" clearable w-full />
+      </div>
+    </div>
+    <div mb-4 text-sm op-50>
+      {{ t('tools.image-converter.resize-hint') }}
+    </div>
+
     <div v-if="inputPreviewUrl" flex flex-wrap gap-4>
       <div flex-1>
         <div mb-2 op-70>
@@ -117,6 +157,7 @@ onBeforeUnmount(() => {
       <div v-if="outputPreviewUrl" flex-1>
         <div mb-2 op-70>
           {{ t('tools.image-converter.output') }} · {{ formatBytes(outputSize) }}
+          <span v-if="sizeReduction !== null && sizeReduction > 0" text-green>(−{{ sizeReduction }}%)</span>
         </div>
         <img :src="outputPreviewUrl" alt="output preview" max-h-200px max-w-full rounded>
       </div>

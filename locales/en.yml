@@ -113,6 +113,12 @@ tools:
     title: Image converter
     description: Convert images between formats (PNG, JPEG, WebP, AVIF, GIF, BMP, TIFF, ICO) directly in your browser with ImageMagick WebAssembly. Also accepts HEIC/HEIF photos as input. No upload, no server — your files never leave your device.
     output-format: Output format
+    quality: Quality
+    quality-hint: Lower quality means a smaller file (affects JPEG, WebP and AVIF).
+    resize: Resize (optional)
+    width: Width (px)
+    height: Height (px)
+    resize-hint: Leave empty to keep the original size. Setting only one dimension preserves the aspect ratio.
     input: Input
     output: Output
     convert: Convert

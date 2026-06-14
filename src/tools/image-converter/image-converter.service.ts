@@ -1,4 +1,14 @@
-import { ImageMagick, MagickFormat, initializeImageMagick } from '@imagemagick/magick-wasm';
+import { ImageMagick, MagickFormat, MagickGeometry, initializeImageMagick } from '@imagemagick/magick-wasm';
+
+export interface ConvertImageOptions {
+  file: File
+  format: string
+  // Compression quality 1-100; mainly affects lossy formats (JPEG/WebP/AVIF).
+  quality?: number
+  // Optional target dimensions in pixels. Resizing preserves the aspect ratio.
+  width?: number
+  height?: number
+}
 
 export const outputFormats = [
   { label: 'PNG', value: 'Png' },
@@ -26,6 +36,22 @@ export function getMimeTypeForFormat(format: string): string {
   return mimeTypeByFormat[format] ?? 'application/octet-stream';
 }
 
+// Builds an ImageMagick geometry string from optional width/height. Returns
+// undefined when neither is a positive number (so no resize happens). Omitting
+// one dimension (e.g. "800x" or "x600") lets ImageMagick preserve the aspect
+// ratio; providing both (e.g. "800x600") fits the image within that box while
+// still preserving the aspect ratio.
+export function buildResizeGeometry({ width, height }: { width?: number; height?: number }): string | undefined {
+  const hasWidth = typeof width === 'number' && width > 0;
+  const hasHeight = typeof height === 'number' && height > 0;
+
+  if (!hasWidth && !hasHeight) {
+    return undefined;
+  }
+
+  return `${hasWidth ? width : ''}x${hasHeight ? height : ''}`;
+}
+
 let initPromise: Promise<void> | undefined;
 
 // Initializes ImageMagick exactly once, fetching the wasm binary copied into
@@ -40,7 +66,7 @@ async function ensureInitialized(): Promise<void> {
   return initPromise;
 }
 
-export async function convertImage({ file, format }: { file: File; format: string }): Promise<{ bytes: Uint8Array; blob: Blob }> {
+export async function convertImage({ file, format, quality, width, height }: ConvertImageOptions): Promise<{ bytes: Uint8Array; blob: Blob }> {
   const magickFormat = MagickFormat[format as keyof typeof MagickFormat];
 
   if (!magickFormat) {
@@ -50,10 +76,19 @@ export async function convertImage({ file, format }: { file: File; format: strin
   await ensureInitialized();
 
   const inputBytes = new Uint8Array(await file.arrayBuffer());
+  const resizeGeometry = buildResizeGeometry({ width, height });
 
   const bytes = await new Promise<Uint8Array>((resolve, reject) => {
     try {
       ImageMagick.read(inputBytes, (image) => {
+        if (typeof quality === 'number') {
+          image.quality = quality;
+        }
+
+        if (resizeGeometry) {
+          image.resize(new MagickGeometry(resizeGeometry));
+        }
+
         image.write(magickFormat, data => resolve(data));
       });
     }
