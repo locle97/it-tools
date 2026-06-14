@@ -5,6 +5,9 @@ ENV NPM_CONFIG_LOGLEVEL=warn
 ENV CI=true
 WORKDIR /app
 COPY package.json pnpm-lock.yaml ./
+# Copy the scripts dir before install so the postinstall hook
+# (scripts/copy-magick-wasm.mjs) is present when pnpm runs it.
+COPY scripts ./scripts
 RUN npm install -g pnpm && pnpm i --frozen-lockfile
 COPY . .
 RUN pnpm build
