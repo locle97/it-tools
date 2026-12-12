@@ -109,6 +109,32 @@ tools:
     title: Camera recorder
     description: Take a picture or record a video from your webcam or camera.
 
+  images-to-pdf:
+    title: Images to PDF
+    description: Combine multiple images into a single PDF, one page per image, in the order you choose. Runs entirely in your browser, no upload and no watermark.
+    upload-title: Drag and drop images here, or click to select files
+    page-size: Page size
+    page-size-fit: Fit to image
+    orientation: Orientation
+    orientation-auto: Auto
+    orientation-portrait: Portrait
+    orientation-landscape: Landscape
+    margin: Margin (mm)
+    file-name: File name
+    pages-count: '{count} page | {count} pages'
+    reorder-hint: Drag to reorder
+    sort-by-name: Sort by name
+    reverse: Reverse
+    clear: Clear
+    move-up: Move up
+    move-down: Move down
+    remove: Remove
+    create: Create PDF
+    creating: Creating…
+    creation-failed: Could not create the PDF
+    unreadable-image: 'Could not read "{name}". Your browser may not support this image format.'
+    skipped-files: '{count} file was not an image and was skipped. | {count} files were not images and were skipped.'
+
   image-converter:
     title: Image converter
     description: Convert images between formats (PNG, JPEG, WebP, AVIF, GIF, BMP, TIFF, ICO) directly in your browser with ImageMagick WebAssembly. Also accepts HEIC/HEIF photos as input. No upload, no server — your files never leave your device.
