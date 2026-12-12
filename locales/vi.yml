@@ -106,6 +106,32 @@ tools:
     title: Chuyển đổi JSON thành CSV
     description: Chuyển đổi JSON thành CSV với việc tự động phát hiện tiêu đề.
 
+  images-to-pdf:
+    title: Ghép ảnh thành PDF
+    description: Ghép nhiều ảnh thành một file PDF, mỗi ảnh một trang, theo thứ tự bạn chọn. Chạy hoàn toàn trên trình duyệt, không tải lên máy chủ và không có watermark.
+    upload-title: Kéo thả ảnh vào đây, hoặc bấm để chọn file
+    page-size: Khổ giấy
+    page-size-fit: Vừa với ảnh
+    orientation: Hướng giấy
+    orientation-auto: Tự động
+    orientation-portrait: Dọc
+    orientation-landscape: Ngang
+    margin: Lề (mm)
+    file-name: Tên file
+    pages-count: '{count} trang'
+    reorder-hint: Kéo để sắp xếp lại
+    sort-by-name: Sắp theo tên
+    reverse: Đảo ngược
+    clear: Xóa hết
+    move-up: Lên trên
+    move-down: Xuống dưới
+    remove: Xóa
+    create: Tạo PDF
+    creating: Đang tạo…
+    creation-failed: Không thể tạo PDF
+    unreadable-image: 'Không đọc được "{name}". Trình duyệt có thể không hỗ trợ định dạng ảnh này.'
+    skipped-files: '{count} file không phải ảnh nên đã bị bỏ qua.'
+
   camera-recorder:
     title: Ghi lại camera
     description: Chụp ảnh hoặc quay video từ webcam hoặc máy ảnh của bạn.
