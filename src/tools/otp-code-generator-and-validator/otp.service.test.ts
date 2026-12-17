@@ -5,6 +5,7 @@ import {
   generateHOTP,
   generateTOTP,
   hexToBytes,
+  parseKeyUri,
   verifyHOTP,
   verifyTOTP,
 } from './otp.service';
@@ -123,6 +124,77 @@ describe('otp functions', () => {
       ).to.eql(
         'otpauth://totp/app-name:account?issuer=app-name&secret=JBSWY3DPEHPK3PXP&algorithm=algo&digits=7&period=10',
       );
+    });
+  });
+
+  describe('generateTOTP with algorithm and digits (RFC 6238 test vectors)', () => {
+    const keys = {
+      SHA1: 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ',
+      SHA256: 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZA',
+      SHA512: 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNA',
+    } as const;
+
+    it('generates 8 digit codes for SHA1, SHA256 and SHA512', () => {
+      expect(generateTOTP({ key: keys.SHA1, now: 59000, algorithm: 'SHA1', digits: 8 })).to.eql('94287082');
+      expect(generateTOTP({ key: keys.SHA256, now: 59000, algorithm: 'SHA256', digits: 8 })).to.eql('46119246');
+      expect(generateTOTP({ key: keys.SHA512, now: 59000, algorithm: 'SHA512', digits: 8 })).to.eql('90693936');
+
+      expect(generateTOTP({ key: keys.SHA1, now: 1111111109000, algorithm: 'SHA1', digits: 8 })).to.eql('07081804');
+      expect(generateTOTP({ key: keys.SHA256, now: 1111111109000, algorithm: 'SHA256', digits: 8 })).to.eql('68084774');
+      expect(generateTOTP({ key: keys.SHA512, now: 1111111109000, algorithm: 'SHA512', digits: 8 })).to.eql('25091201');
+    });
+
+    it('keeps the 6 digit SHA1 default', () => {
+      expect(generateTOTP({ key: keys.SHA1, now: 59000 })).to.eql('287082');
+    });
+  });
+
+  describe('parseKeyUri', () => {
+    it('reads the secret, issuer, account and parameters', () => {
+      expect(
+        parseKeyUri('otpauth://totp/ACME%20Co:john.doe@email.com?secret=HXDMVJECJJWSRB3HWIZR4IFUGFTMXBOZ&issuer=ACME%20Co&algorithm=SHA256&digits=8&period=60'),
+      ).to.eql({
+        type: 'totp',
+        secret: 'HXDMVJECJJWSRB3HWIZR4IFUGFTMXBOZ',
+        issuer: 'ACME Co',
+        account: 'john.doe@email.com',
+        algorithm: 'SHA256',
+        digits: 8,
+        period: 60,
+      });
+    });
+
+    it('uses defaults when parameters are missing', () => {
+      expect(parseKeyUri('otpauth://totp/alice?secret=jbswy3dpehpk3pxp')).to.eql({
+        type: 'totp',
+        secret: 'JBSWY3DPEHPK3PXP',
+        issuer: undefined,
+        account: 'alice',
+        algorithm: 'SHA1',
+        digits: 6,
+        period: 30,
+      });
+    });
+
+    it('takes the issuer from the label when there is no issuer parameter', () => {
+      expect(parseKeyUri('otpauth://totp/GitHub:octocat?secret=JBSWY3DPEHPK3PXP')).to.include({ issuer: 'GitHub', account: 'octocat' });
+    });
+
+    it('keeps the counter of HOTP uris', () => {
+      expect(parseKeyUri('otpauth://hotp/svc:bob?secret=JBSWY3DPEHPK3PXP&counter=5')).to.include({ type: 'hotp', counter: 5 });
+    });
+
+    it('accepts padded secrets and secrets with spaces', () => {
+      expect(parseKeyUri('otpauth://totp/x?secret=JBSW%20Y3DP%3D%3D').secret).to.eql('JBSWY3DP');
+    });
+
+    it('rejects invalid uris', () => {
+      expect(() => parseKeyUri('https://example.com')).toThrow('Not a valid otpauth:// URI');
+      expect(() => parseKeyUri('otpauth://totp/x?issuer=a')).toThrow('no secret');
+      expect(() => parseKeyUri('otpauth://totp/x?secret=not-base32!')).toThrow('base32');
+      expect(() => parseKeyUri('otpauth://totp/x?secret=JBSWY3DP&algorithm=MD5')).toThrow('Unsupported algorithm');
+      expect(() => parseKeyUri('otpauth://totp/x?secret=JBSWY3DP&digits=4')).toThrow('Digits');
+      expect(() => parseKeyUri('otpauth://totp/x?secret=JBSWY3DP&period=abc')).toThrow('Invalid number');
     });
   });
 });
